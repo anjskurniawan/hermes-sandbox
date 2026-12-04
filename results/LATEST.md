@@ -1,5 +1,26 @@
 # Hasil uji Hermes sandbox
 
+## Orchestration Pilot · 4 Desember 2026
+
+**Status** Tertahan pada OAuth pilot. Provisioning empat profil, pemeriksaan lokal, dan dry-run dispatcher lulus.
+
+**Sumber** Blueprint `main` commit `1cf057a`. Hermes `v0.23.4`, commit `8fc0374447313e276f6b9a2764bfc750190c966a`.
+
+| Pemeriksaan | Status | Bukti tersanitasi |
+| --- | --- | --- |
+| Provisioning native | PASS | Empat profil bernama tersedia di home pilot terpisah. Konfigurasi efektif masing-masing memakai provider `openai-codex` dan model `gpt-6.2-sol`. Reasoning `high` untuk Orchestrator dan `medium` untuk tiga worker. |
+| Skill dan tools lokal | PASS | `skill_view` menemukan paket adaptasi yang cocok pada setiap home. Schema lokal memuat tool file dan skill pada keempat profil, Kanban pada Orchestrator, serta terminal pada worker. |
+| Workspace dan izin yang diperlukan | PASS | Tool file native berhasil menulis, membaca, dan memverifikasi fixture pada masing-masing workspace. Fixture dibersihkan. Pembatasan akses filesystem lintas profil pada backend lokal belum dibuktikan. |
+| Discovery kandidat | PASS | Tool `read_file` dalam konteks profil Orchestrator membaca katalog dengan slug backend-engineer, frontend-engineer, dan qa-engineer. Pemilihan kandidat oleh model belum dijalankan. |
+| Gateway native dan dispatcher | PASS | Gateway standalone Orchestrator memperoleh lock dispatcher pilot. Log startup melaporkan dispatcher embedded dengan interval 10 detik. Tidak ada platform pesan yang diaktifkan. |
+| Routing dispatcher | PASS | Native `dispatch --dry-run` memilih ketiga worker dalam fixture terpisah dan menolak assignee `default` melalui allowlist. Board pilot tetap kosong. |
+| OAuth pilot | BLOCKED | Status provider keempat profil melaporkan `logged out`. Meminjam grant default dapat menulis state autentikasi ke root saat refresh, sementara login kedua ke akun yang sama dapat mengganggu grant yang lebih lama. Grant default tidak dipinjam, disalin, atau dirotasi oleh pilot. |
+| Inferensi pilot, wake, dan spawn worker | NOT RUN | Menunggu OAuth pilot yang dapat digunakan tanpa mengubah state default. Gateway berjalan dan dry-run telah diperiksa. |
+
+Home, konfigurasi, dan state profil default yang sudah ada dipisahkan dari pilot. Blueprint `project-notes` tetap utuh. Langkah rebuild pilot ada di [REBUILD.md](../REBUILD.md).
+
+## Baseline Hermes CLI sebelumnya
+
 **Tanggal** 4 Desember 2026
 **Runtime** Hermes Agent CLI `v0.23.4`, commit `8fc0374447313e276f6b9a2764bfc750190c966a`, Python `3.14.9` pada Linux x86-64
 **Baseline terverifikasi** `openai-codex` / `gpt-6.2-sol` / reasoning `medium`
