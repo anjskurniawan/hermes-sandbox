@@ -1,5 +1,22 @@
 # Hasil uji Hermes sandbox
 
+## Workflow Orchestrator tiga worker · 4 Desember 2026
+
+**Status** PASS
+**Runtime** Hermes CLI `v0.23.4`, board `orchestration-pilot`, provider `openai-codex`, model `gpt-6.2-sol`. Reasoning `high` untuk Orchestrator dan `medium` untuk worker.
+
+Satu instruksi diterima oleh sesi gateway native Orchestrator. Orchestrator memilih ketiga worker, membuat tiga kartu di workspace uji bersama, dan menentukan dependensi langsung dari kedua kartu pembuat file ke kartu QA.
+
+| Worker | Hasil kartu | Bukti artefak |
+| --- | --- | --- |
+| Backend Engineer | `done`, satu percobaan | `backend.txt` berisi `BACKEND_OK` |
+| Frontend Engineer | `done`, satu percobaan | `frontend.txt` berisi `FRONTEND_OK` |
+| QA Engineer | `done`, satu percobaan | `result.txt` berisi `WORKFLOW_OK` |
+
+Dispatcher menjalankan kedua kartu input secara berurutan sesuai batas konkurensi pilot. QA mulai setelah keduanya `done`. Orchestrator membaca status Kanban melalui tool native, memeriksa artefak, dan mengembalikan laporan akhir `Workflow lulus (WORKFLOW_OK)`. Belum ada bukti wake berbasis notifikasi terpisah pada pengujian ini.
+
+Pengamatan dilakukan secara baca-saja. Assignment, approval, unblock, dan completion tidak diintervensi secara manual.
+
 ## Orchestration Pilot dengan shared OAuth · 4 Desember 2026
 
 **Status** PASS untuk autentikasi, discovery melalui inferensi, dan dispatch dasar.
