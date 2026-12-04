@@ -1,6 +1,22 @@
 # Hasil uji Hermes sandbox
 
-## Orchestration Pilot · 4 Desember 2026
+## Orchestration Pilot dengan shared OAuth · 4 Desember 2026
+
+**Status** PASS untuk autentikasi, discovery melalui inferensi, dan dispatch dasar.
+**Sumber** Hermes CLI `v0.23.4` dan blueprint `main` commit `1cf057a`.
+
+Empat profil yang sudah diprovision dipindahkan secara utuh ke direktori profil pada root Hermes yang memegang OAuth Codex tervalidasi. Hermes memakai fallback autentikasi root dan mekanisme refresh native. Tidak ada `auth.json` lokal pada keempat profil, file autentikasi yang disalin, atau login OAuth baru. Konfigurasi personal profil default tidak diubah. Board dan workspace pilot tetap terpisah dari Kanban default.
+
+| Pemeriksaan | Status | Bukti tersanitasi |
+| --- | --- | --- |
+| OAuth efektif | PASS | `orchestrator`, `backend-engineer`, `frontend-engineer`, dan `qa-engineer` melaporkan `openai-codex: logged in`. |
+| Model dan isolasi profil | PASS | Seluruh profil mempertahankan `gpt-6.2-sol` dengan reasoning `high` untuk Orchestrator dan `medium` untuk ketiga worker. Direktori SOUL, skills, memory, sesi, dan konfigurasi tetap per profil. |
+| Discovery Orchestrator | PASS | Satu permintaan read-only melalui `openai-codex` mengembalikan tepat `backend-engineer`, `frontend-engineer`, dan `qa-engineer`. |
+| Gateway dan dispatcher | PASS | Gateway standalone Orchestrator kembali `running`. Dispatcher embedded aktif pada board `orchestration-pilot`, dengan konkurensi satu. |
+| Spawn dan completion worker | PASS | Dispatcher mengeksekusi satu kartu sintetis untuk tiap worker. Ketiganya `done` pada percobaan pertama dengan ringkasan `HERMES_PILOT_OK`. |
+| Wake, recovery dan workflow proyek | NOT RUN | Pengujian hanya mencakup kesiapan dasar dan tiga kartu independen. Pembatasan filesystem lintas profil di tingkat OS belum dibuktikan. |
+
+## Pemeriksaan awal sebelum shared OAuth · 4 Desember 2026
 
 **Status** Tertahan pada OAuth pilot. Provisioning empat profil, pemeriksaan lokal, dan dry-run dispatcher lulus.
 
