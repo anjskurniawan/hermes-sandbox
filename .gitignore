@@ -1,0 +1,25 @@
+# Local runtime and personal data
+.hermes/
+hermes-home/
+.env
+.env.*
+!.env.example
+**/auth.json
+**/credentials.json
+**/USER.md
+**/SOUL.md
+**/MEMORY.md
+**/memories/
+**/sessions/
+**/logs/
+**/*.log
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-*
+**/*.pem
+**/*.key
+.venv/
+__pycache__/
+.pytest_cache/
