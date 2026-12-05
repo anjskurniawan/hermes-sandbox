@@ -1,5 +1,23 @@
 # Hasil uji Hermes sandbox
 
+## Provisioning ekosistem Hermes Windows · 5 Desember 2026
+
+**Provisioning nonaktif: PASS. Rollout aktif: HOLD.** Blueprint `1cf057aa0a4d36b990cd4a8983a9ccd6fedef763` dibaca dari checkout terpisah dan cocok dengan `main` saat verifikasi. Runtime native tetap Hermes `v0.23.4` (`8fc0374447313e276f6b9a2764bfc750190c966a`), tanpa patch baru atau restart.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Inventaris | 53 spesifikasi: 52 profil native unik di luar Default, terdiri dari 4 pilot yang dipertahankan dan 48 profil tambahan (47 worker dan 1 Task Architect). Standalone Domain tetap template, tidak dipasang. |
+| Identitas dan registry | `SOUL.md`, skill adaptasi yang dideklarasikan, serta `memories/USER.md` dan `memories/MEMORY.md` cocok dengan blueprint. Slug dan rujukan skill cocok dengan registry sumber; registry deployment lokal dibaca balik dan cocok dengan inventaris native. |
+| Model dan autentikasi | Semua 52 profil terkonfigurasi untuk `openai-codex` / `gpt-6.2-sol`; reasoning `high` untuk Orchestrator dan `medium` untuk profil lain. Resolver native menemukan OAuth bersama dari Default pada 52/52 profil, tanpa penyalinan kredensial, login ulang, atau refresh oleh pemeriksaan. Ini bukan bukti autentikasi langsung ke provider. |
+| Isolasi | Semua 48 profil tambahan terverifikasi `standalone` dan `parked`, tanpa gateway aktif dan dengan dispatcher nonaktif. Allowlist dispatcher pilot tetap terbatas ke tiga worker pilot; tidak diperluas. Default tetap di luar routing ekosistem. |
+
+Source runtime, Default, empat profil pilot, blueprint, dan checkout utama tidak diedit. Validasi dibatasi pada berkas, konfigurasi, registry, resolver OAuth, dan status gateway secara baca-saja. Tidak ada inferensi, pengujian ulang sandbox, atau aktivasi integrasi eksternal.
+
+### Known issues yang menahan rollout aktif
+
+1. **False timeout pasca-completion pada runtime native.** Smoke Windows mencatat dua event `timed_out` setelah worker sudah selesai. Ini berisiko memengaruhi pencatatan kegagalan, retry, dan wake, bukan sekadar tampilan. Patch sandbox lulus fixture deterministik dan kartu target live, tetapi tidak terpasang pada runtime native.
+2. **Kartu lama bisa berjalan ulang setelah mencapai failure limit.** Dalam validasi patched, kartu target selesai dengan satu wake yang sah, tetapi kartu lain yang sebelumnya `gave_up` pada limit satu dipromosikan dan dieksekusi lagi tanpa instruksi baru. Penyebabnya belum diisolasi lewat uji tambahan. Rollout aktif tetap ditahan sampai lifecycle lintas kartu terbukti menghormati limit efektif.
+
 ## Validasi live final: wake completion pada runtime patched Windows · 5 Desember 2026
 
 **Kartu target: PASS. Isolasi lifecycle board: FAIL. Keputusan: HOLD untuk provisioning penuh.** Satu instruksi membuat satu kartu baru dan membuktikan wake completion native. Worker kebetulan mencapai batas iterasi saat menuntaskan kartu, tanpa sengaja menurunkan budget. Namun, completion itu bertepatan dengan promosi dan eksekusi ulang kartu lama yang seharusnya tetap tertahan pada failure limit satu.
