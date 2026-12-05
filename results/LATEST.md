@@ -1,5 +1,16 @@
 # Hasil uji Hermes sandbox
 
+## Final workflow pilot · 5 Desember 2026
+
+Hermes CLI `v0.23.4` menjalankan dua kartu independen pada board `orchestration-pilot`. Gateway standalone Orchestrator dibatasi ke database board pilot dengan konkurensi dua. Pengujian memakai shared OAuth `openai-codex` dan model `gpt-6.2-sol`, dengan reasoning `high` untuk Orchestrator dan `medium` untuk kedua worker.
+
+| Pemeriksaan | Status | Bukti aktual |
+| --- | --- | --- |
+| Parallel Execution | **PASS** | Dispatcher menjalankan Backend Engineer dan Frontend Engineer dalam dua proses worker berbeda. Kedua run mulai pada detik yang sama, bertumpang tindih selama **35 detik**, dan mencapai `done` pada percobaan pertama. Kedua kartu tidak memiliki dependensi. |
+| Automatic Wake | **PASS** | Giliran awal selesai dengan `QUEUED`. Sekitar 37 detik kemudian, notifikasi completion Kanban membuka giliran baru pada sesi Orchestrator yang sama melalui API loopback native. Giliran tersebut memeriksa kedua kartu dan file, lalu melaporkan `PARALLEL_WAKE_OK` sekitar 48 detik setelah giliran awal berakhir. Log notifier mengonfirmasi pengiriman wake. |
+
+`parallel-backend.txt` berisi `PARALLEL_BACKEND_OK` dan `parallel-frontend.txt` berisi `PARALLEL_FRONTEND_OK`. Satu instruksi dikirim. Setelah `QUEUED`, pengamatan berlangsung pasif selama 100 detik tanpa polling aktif, pesan susulan, atau intervensi manual. Gateway pilot tetap berjalan dengan konkurensi dua. Listener API loopback ditutup setelah uji. Profil Default dan blueprint tidak diubah.
+
 ## Autonomous blocker recovery · 5 Desember 2026
 
 **Status** PASS
