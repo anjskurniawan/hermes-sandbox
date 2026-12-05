@@ -1,5 +1,20 @@
 # Hasil uji Hermes sandbox
 
+## Smoke test end-to-end Windows · 5 Desember 2026
+
+**Status: PASS untuk empat kriteria smoke test.** Satu instruksi dikirim ke Orchestrator Windows melalui API native yang terikat ke loopback. Orchestrator menjawab `QUEUED`, membuat tepat tiga kartu di `orchestration-pilot`, dan kemudian mengonsolidasikan hasil sebagai `WINDOWS_WORKFLOW_OK`. Bukti lengkap teramati dalam jendela pengamatan 110 detik. Operator hanya mengamati secara baca-saja, tanpa instruksi tambahan, retry, atau intervensi pada kartu. Pilot memakai `openai-codex` / `gpt-6.2-sol` dengan dua slot dan batas dua spawn per tick.
+
+| Kriteria | Status | Bukti aktual |
+| --- | --- | --- |
+| Parallel execution | PASS | Run Backend Engineer dan Frontend Engineer bertumpang tindih selama 28 detik, diukur dari admission owner sampai completion berdasarkan timestamp native. |
+| Dependency management | PASS | Orchestrator membuat dua edge parent ke QA Engineer. QA tertahan oleh dependensi dan baru diklaim setelah kedua parent selesai. |
+| Worker completion | PASS | Ketiga kartu berstatus `done` dengan satu run `completed` per profil. Dua file cocok dengan marker `WINDOWS_BACKEND_OK` dan `WINDOWS_FRONTEND_OK`, dengan toleransi satu newline akhir. QA mengembalikan `WINDOWS_QA_OK`. |
+| Automatic wake | PASS | Tiga kartu berlangganan ke sesi Orchestrator yang sama. Empat callback wake native tercatat untuk sesi itu, termasuk wake dari kartu QA. Setelah completion QA, transcript sesi yang sama menunjukkan pembacaan board dan laporan akhir `WINDOWS_WORKFLOW_OK`. Ini bukan bukti pengiriman exactly-once. |
+
+**Anomali telemetri:** Satu event `timed_out` tercatat setelah completion untuk masing-masing kartu Backend dan Frontend. Kedua run tetap berakhir `completed`, tidak ada run kedua, dan QA berhasil. Penyebab event tambahan belum ditetapkan.
+
+**Batas dan pemisahan:** Batas kartu 75 detik, circuit breaker dispatcher pada kegagalan pertama, dan batas giliran model 12 untuk Orchestrator serta 6 per worker. Default hanya mengirim satu instruksi dan mengamati. Identitas proses Default, file Default yang dilindungi selain store OAuth native yang memang boleh diperbarui, serta HEAD dan status checkout utama tidak berubah. Blueprint tidak diubah. Listener loopback khusus uji ditutup setelah semua kartu selesai; gateway pilot dan dispatcher tetap aktif pada konkurensi dua, dengan riwayat kartu utuh. Tidak ada pengujian ulang sandbox Linux.
+
 ## Pilot Windows: provisioning dan readiness lokal · 5 Desember 2026
 
 **Status: PASS untuk provisioning dan control plane lokal.** Gateway standalone Orchestrator dan dispatcher embedded aktif pada 08.50 UTC+07. Board pilot masih kosong. Inferensi dan lifecycle kartu belum dijalankan di Windows. Referensi: blueprint `1cf057aa0a4d36b990cd4a8983a9ccd6fedef763`, [REBUILD.md](../REBUILD.md), audit pra-implementasi di bawah, serta runtime `v0.23.4` pada pin `8fc0374447313e276f6b9a2764bfc750190c966a`.
