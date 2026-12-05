@@ -1,5 +1,21 @@
 # Hasil uji Hermes sandbox
 
+## Autonomous blocker recovery · 5 Desember 2026
+
+**Status** PASS
+**Runtime** Hermes CLI `v0.23.4`, board `orchestration-pilot`, shared OAuth `openai-codex`, model `gpt-6.2-sol`. Reasoning `high` untuk Orchestrator dan `medium` untuk kedua worker.
+
+Satu instruksi diterima. Pengujian memakai dua kartu, dua worker, satu file, dan satu tindakan pemulihan. Session Orchestrator diberi batas 24 giliran model dan 235 detik untuk eksekusi.
+
+| Urutan | Bukti native |
+| --- | --- |
+| 1 | QA memeriksa file yang belum tersedia dan kartunya masuk `blocked` melalui `kanban_block`, jenis `needs_input`, dengan alasan `FIXTURE_INPUT_MISSING`. |
+| 2 | Setelah mendeteksi blocker, Orchestrator membuat kartu Backend. Backend menyelesaikannya dalam satu run dan `recovery-input.txt` berisi persis `RECOVERY_INPUT_OK`. |
+| 3 | Setelah kartu Backend `done`, Orchestrator memverifikasi file dan memanggil `kanban_unblock` sekali untuk kartu QA yang sama. Dispatcher menjalankan run kedua QA. |
+| 4 | QA memvalidasi file, lalu kartu yang sama mencapai `done` dengan ringkasan `RECOVERY_OK`. Orchestrator mengembalikan laporan akhir dengan penanda yang sama. |
+
+Transisi QA yang terverifikasi adalah `running → blocked → unblocked → running → done`. Assignment, unblock, dan completion dilakukan oleh Hermes tanpa intervensi manual. Tidak ada percobaan ulang dari luar workflow. Status dibaca melalui tool Kanban native. Wake melalui notifikasi terpisah tidak teramati.
+
 ## Workflow Orchestrator tiga worker · 4 Desember 2026
 
 **Status** PASS
