@@ -1,5 +1,19 @@
 # Hasil uji Hermes sandbox
 
+## Validasi live final: wake completion pada runtime patched Windows · 5 Desember 2026
+
+**Kartu target: PASS. Isolasi lifecycle board: FAIL. Keputusan: HOLD untuk provisioning penuh.** Satu instruksi membuat satu kartu baru dan membuktikan wake completion native. Worker kebetulan mencapai batas iterasi saat menuntaskan kartu, tanpa sengaja menurunkan budget. Namun, completion itu bertepatan dengan promosi dan eksekusi ulang kartu lama yang seharusnya tetap tertahan pada failure limit satu.
+
+| Pemeriksaan | Bukti aktual |
+| --- | --- |
+| Scope dan runtime | Satu Orchestrator, satu Backend Engineer, satu instruksi, satu kartu **baru** di board pilot. Gateway sebelumnya berhenti dan lock dispatcher bebas sebelum cutover. Jejak runtime mengonfirmasi gateway Orchestrator, dispatcher, dan gateway worker memakai Hermes v0.23.4 `8fc0374` dengan patch `09efc23`; run ID dan claim lock native cocok. |
+| Kartu target | File `wake-proof.txt` berisi `PATCHED_WAKE_FILE_OK`. Task `done`, run `completed`, worker exit code 0. Satu claim, satu spawn, satu run; tidak ada retry, eksekusi ganda, atau event kegagalan **pada kartu target**. Budget tetap 6 iterasi worker dan 12 Orchestrator. Probe mencatat finalizer worker masuk jalur budget pada 6/6 dengan run dan claim asli; claim tetap tertutup dan failure counter 0. |
+| Automatic wake | Giliran awal berakhir `QUEUED`. Tepat satu wake native, hanya `completed`, membuka giliran pada sesi Orchestrator yang sama. Orchestrator membaca kartu sekali pada giliran wake dan membalas `PATCHED_WAKE_OK`. Tidak ada false wake, polling aktif, atau instruksi susulan. Bukti dibaca setelah jendela pasif 115 detik. |
+| Retry di luar kartu target | Kartu uji terdahulu yang berakhir `gave_up` pada limit satu tercatat `promoted`, `claimed`, dan `spawned` lagi. Percobaan kedua mencapai `completed`. Tidak ada instruksi tambahan atau unblock operator. Riwayat asli dipertahankan; status kartu lama memang berubah. |
+| Rollback | Listener loopback uji ditutup, konfigurasi pilot dipulihkan byte demi byte, gateway worker sementara dihentikan, dan gateway serta dispatcher pilot kembali memakai runtime sebelumnya. Identitas Default tetap sama. Instalasi utama, source patch, blueprint, dan checkout utama tidak diubah. |
+
+Source `hermes_cli/kanban_db.py` menjelaskan jalur yang konsisten dengan urutan event: `complete_task` memanggil `recompute_ready(conn)` tanpa limit efektif dispatcher. Fungsi itu memakai default dua untuk kartu tanpa override, sehingga kartu dengan satu kegagalan dapat dipromosikan. Log board menempatkan promosi pada detik completion kartu target. **Gate GO:** pastikan completion tidak membuka kembali kartu lain yang sudah mencapai failure limit efektif. Tidak ada uji kedua, provisioning, atau perubahan patch.
+
 ## Integrasi deterministik finalizer Kanban Windows · 5 Desember 2026
 
 **Integration test: PASS (2/2). Pengiriman wake live: NOT RUN. Keputusan provisioning penuh: HOLD.** Checkout patched Hermes v0.23.4 (`8fc0374`, patch publik `09efc23`) diverifikasi masih cocok dengan patch terbitan. Test memakai SQLite dan board fixture terisolasi, tanpa inferensi dan tanpa menjalankan gateway live.
