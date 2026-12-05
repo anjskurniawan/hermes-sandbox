@@ -1,5 +1,18 @@
 # Hasil uji Hermes sandbox
 
+## Pilot Windows: provisioning dan readiness lokal · 5 Desember 2026
+
+**Status: PASS untuk provisioning dan control plane lokal.** Gateway standalone Orchestrator dan dispatcher embedded aktif pada 08.50 UTC+07. Board pilot masih kosong. Inferensi dan lifecycle kartu belum dijalankan di Windows. Referensi: blueprint `1cf057aa0a4d36b990cd4a8983a9ccd6fedef763`, [REBUILD.md](../REBUILD.md), audit pra-implementasi di bawah, serta runtime `v0.23.4` pada pin `8fc0374447313e276f6b9a2764bfc750190c966a`.
+
+| Pemeriksaan | Status | Bukti tersanitasi |
+| --- | --- | --- |
+| Sumber provisioning | PASS | Blueprint dibaca dari checkout sparse terpisah yang dipin ke `origin/main`. HEAD dan status checkout utama diverifikasi tidak berubah. Rekonsiliasi edit lokal ditunda. |
+| Profil native | PASS | Empat profil dipublikasikan atomik setelah konfigurasi standalone dan marker parkir diterapkan pada staging. `orchestrator` memakai reasoning `high`; `backend-engineer`, `frontend-engineer`, dan `qa-engineer` memakai `medium`. Seluruhnya memakai `openai-codex` / `gpt-6.2-sol`. Role, memory template, dan skill adaptasi cocok byte demi byte dengan sumber. Toolset CLI terverifikasi: `file`, `skills`, `kanban` untuk Orchestrator; `file`, `skills`, `terminal` untuk worker. |
+| Shared OAuth | PASS untuk resolusi native | Keempat profil menyelesaikan sumber OAuth ke store root Default tanpa file autentikasi per profil, penyalinan token, login ulang, atau refresh saat readiness check. Pengecualian yang disetujui hanya shared authentication model, termasuk refresh native yang dapat menulis kembali ke root. `PROVISIONING.md` masih mengecualikan Default sebagai fallback; klarifikasi kebijakan dicatat untuk revisi blueprint berikutnya. |
+| Board, workspace, gateway, dan dispatcher | PASS untuk control plane | Board `orchestration-pilot`, workspace, dan lock pilot terpisah dari Default. Native named pipe membuktikan owner Orchestrator terpisah; tidak ada gateway worker atau platform pesan eksternal yang dijalankan. Log dan lock hidup membuktikan dispatcher embedded. Allowlist hanya tiga worker bernama, auto-decompose nonaktif, kapasitas awal satu. Default tidak masuk allowlist, tool routing pilot, atau fallback agent. State board pilot menunjukkan nol kartu dan nol run. Pemisahan ini bukan sandbox filesystem tingkat OS. |
+| Rollback pilot kosong | PASS | Gateway pilot saja dihentikan dan diaktifkan kembali; profil parkir dan state pilot tetap disimpan. Native control plane kembali siap. Identitas proses Default tetap sama, dan fingerprint konfigurasi, identitas, autentikasi, serta pointer Kanban Default yang diperiksa tidak berubah saat aktivasi. |
+| Workflow Windows | NOT RUN | Tidak ada inferensi, kartu, dispatch worker, recovery, atau automatic wake yang dieksekusi. Hasil PASS sandbox dipertahankan sebagai bukti historis, bukan bukti lulus workflow Windows. Tidak ada reinstall, perubahan blueprint, atau restart Default. |
+
 ## Audit pra-implementasi Windows · 5 Desember 2026
 
 **Keputusan: HOLD untuk rollout.** Runtime dasar cocok dengan pin sandbox, tetapi profil dan isolasi pilot belum siap di Windows. Pemeriksaan dilakukan secara baca-saja pukul 08.39 UTC+07. Referensi: blueprint `main` pada `1cf057aa0a4d36b990cd4a8983a9ccd6fedef763` (`PROVISIONING.md`, `DOC-005`, Roadmap, Deployment Registry, dan konfigurasi empat target), serta [REBUILD.md](../REBUILD.md) dan catatan sandbox pada `44522492791527c1014a8aa07d6c47e2973b4dd2`.
