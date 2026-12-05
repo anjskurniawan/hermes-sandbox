@@ -1,5 +1,17 @@
 # Hasil uji Hermes sandbox
 
+## Patch sandbox: finalizer Kanban v0.23.4 · 5 Desember 2026
+
+**Status: PASS untuk regresi offline; belum dideploy.** Diagnosis di bawah dikonfirmasi. Saat jatah iterasi habis sesudah `kanban_complete`, guard lama hanya melindungi penutupan run, bukan penulisan event. Akibatnya event `timed_out` tanpa run tetap dapat mencapai notifier.
+
+**Upstream:** `NousResearch/hermes-agent/main` diperiksa pada `33956501940a5623205fcde896ac4843ddd44111`. Jalur finalizer di SHA itu masih tidak meneruskan identitas run/claim atau failure limit. [PR #80320](https://github.com/NousResearch/hermes-agent/pull/80320) masih terbuka dan [PR #120724](https://github.com/NousResearch/hermes-agent/pull/120724) ditutup tanpa merge saat pemeriksaan. Tidak ditemukan perbaikan yang sudah masuk ke `main` untuk jalur ini.
+
+**Patch:** [kanban-finalizer-v0.23.4.patch](../patches/kanban-finalizer-v0.23.4.patch), basis Hermes `8fc0374447313e276f6b9a2764bfc750190c966a`. Finalizer memverifikasi `run_id`, claim lock, status running, dan run yang masih terbuka dalam transaksi SQLite yang sama. Claim dispatcher menyimpan `failure_limit` efektif per run. Override `max_retries` per kartu tetap menang. Run lama yang tidak memiliki metadata limit memakai default bawaan. Tidak ada perubahan schema atau filter notifier.
+
+**Bukti:** Baseline: 4 gagal sesuai ekspektasi, 1 kontrol lulus. Setelah patch dan dua pemeriksaan tambahan: 7/7 lulus di Windows, menggunakan database fixture, dispatcher native dengan spawn stub, dan query event yang dipakai notifier. Setelah completion, satu-satunya event yang memenuhi syarat wake adalah `completed`. Finalizer dengan identitas hilang, claim berbeda, atau run lama tidak mengubah task/run/event; budget habis pada run aktif mengikuti batas dispatcher dan override kartu.
+
+Tes disertakan dalam patch. Dari checkout sandbox dengan dependensi runtime Hermes dan `HERMES_HOME` kosong yang terisolasi, jalankan `python -B -m unittest discover -s tests/agent -p test_kanban_budget_claim_regression.py -v`. Tidak ada inferensi, listener, pengiriman wake live, perubahan instalasi/blueprint, atau deployment. Ini bukan pengujian ulang smoke test Windows atau full test suite.
+
 ## Diagnosis read-only: event `timed_out` pasca-completion Windows · 5 Desember 2026
 
 **Keputusan: HOLD untuk full ecosystem provisioning.** Smoke test tetap lulus, tetapi jalur finalisasi worker dapat mengirim wake kegagalan palsu dan tidak mengikat pencatatan timeout ke identitas run yang memicunya. Jangan perluas provisioning sampai kedua jaminan itu terbukti.
