@@ -1,5 +1,20 @@
 # Hasil uji Hermes sandbox
 
+## Audit pra-implementasi Windows · 5 Desember 2026
+
+**Keputusan: HOLD untuk rollout.** Runtime dasar cocok dengan pin sandbox, tetapi profil dan isolasi pilot belum siap di Windows. Pemeriksaan dilakukan secara baca-saja pukul 08.39 UTC+07. Referensi: blueprint `main` pada `1cf057aa0a4d36b990cd4a8983a9ccd6fedef763` (`PROVISIONING.md`, `DOC-005`, Roadmap, Deployment Registry, dan konfigurasi empat target), serta [REBUILD.md](../REBUILD.md) dan catatan sandbox pada `44522492791527c1014a8aa07d6c47e2973b4dd2`.
+
+| Pemeriksaan | Status | Bukti tersanitasi |
+| --- | --- | --- |
+| Git master | HOLD | Root dan origin terverifikasi; branch `main`. Setelah fetch, lokal `dc1894e` tertinggal lima commit dari `origin/main`, tanpa commit lokal tambahan. Ada 32 file berubah, 12 terhapus, dan dua untracked. Jalur perubahan lokal bertabrakan dengan perubahan upstream, termasuk blueprint. Fast-forward tidak diterapkan; blueprint dibaca langsung dari commit remote yang sudah di-fetch. |
+| Runtime Windows | PASS untuk kecocokan pin | Windows x64, Python terkelola `3.14.9`, launcher dan install stamp Hermes `v0.23.4`; HEAD sumber sama dengan pin sandbox `8fc0374447313e276f6b9a2764bfc750190c966a`. Checkout sumber tidak bersih: dua perubahan pada kode informasi versi dan tesnya. Ini bukan bukti paritas perilaku dengan Linux. |
+| Default dan OAuth Codex | PASS untuk observasi statis | Konfigurasi tersimpan memakai `openai-codex` / `gpt-6.2-sol`, selaras dengan sesi audit. Root berisi rekaman OAuth native; yang diperiksa hanya kelengkapan struktur, bukan validitas grant atau refresh. Konfigurasi Default bukan salinan baseline sandbox. File konfigurasi, autentikasi, dan identitas yang diperiksa tidak berubah selama snapshot. |
+| Profil sasaran | BELUM SIAP | `orchestrator`, `backend-engineer`, `frontend-engineer`, dan `qa-engineer` tidak ditemukan di root profil aktif. Template blueprint belum menetapkan model. Baseline pilot untuk konfigurasi bernama adalah `openai-codex` / `gpt-6.2-sol`, reasoning `high` untuk Orchestrator dan `medium` untuk worker. Toolset, skill, dan izin efektif belum diverifikasi. |
+| Board, workspace, gateway | BELUM TERVERIFIKASI | State Kanban Default ada. Di proses audit tidak terlihat override board, home Kanban, runtime, atau XDG pilot. Belum ada bukti jalur Windows yang memisahkan board, workspace, dan gateway pilot dari Default. Pemisahan direktori bukan isolasi filesystem pada tingkat OS. |
+| Workflow Windows | NOT RUN | Tidak ada provisioning, login, refresh, inferensi pilot, dispatch, perubahan Default atau blueprint, reinstall, restart, ataupun pengulangan uji sandbox. PASS historis untuk graf tiga worker, recovery, eksekusi paralel, dan automatic wake hanya berlaku untuk sandbox. |
+
+**Gate sebelum rollout:** selesaikan benturan Git tanpa menimpa edit lokal. Tegaskan pengecualian autentikasi sebelum aktivasi: `PROVISIONING.md` mengecualikan Default sebagai fallback, sedangkan pilot memakai OAuth dari root native. Sumber Hermes terpasang menunjukkan bahwa refresh grant pinjaman dapat menulis kembali ke store root. Jangan menyalin atau mengganti kredensial, dan jangan mengaktifkan profil sampai batas ini disepakati. Setelah ada izin terpisah, tetapkan board, workspace, allowlist, dan rollback Windows sebelum gate runtime pertama.
+
 ## Final workflow pilot · 5 Desember 2026
 
 Hermes CLI `v0.23.4` menjalankan dua kartu independen pada board `orchestration-pilot`. Gateway standalone Orchestrator dibatasi ke database board pilot dengan konkurensi dua. Pengujian memakai shared OAuth `openai-codex` dan model `gpt-6.2-sol`, dengan reasoning `high` untuk Orchestrator dan `medium` untuk kedua worker.
