@@ -1,5 +1,19 @@
 # Hasil uji Hermes sandbox
 
+## Diagnosis read-only: event `timed_out` pasca-completion Windows · 5 Desember 2026
+
+**Keputusan: HOLD untuk full ecosystem provisioning.** Smoke test tetap lulus, tetapi jalur finalisasi worker dapat mengirim wake kegagalan palsu dan tidak mengikat pencatatan timeout ke identitas run yang memicunya. Jangan perluas provisioning sampai kedua jaminan itu terbukti.
+
+**Penyebab terkonfirmasi:** Backend dan Frontend selesai dalam 35 detik, di bawah batas runtime 75 detik. Empat dan lima detik setelah `completed`, masing-masing mengeluarkan `timed_out` tanpa `run_id` dengan alasan budget iterasi model `6/6`, lalu mencatat `worker_result` dengan exit code `0`. Ini bukan timeout durasi atau crash Windows. Pada source terpasang `8fc0374`, `agent/turn_finalizer.py:48–78,174–195` memanggil `_record_task_failure` saat budget habis tanpa memeriksa bahwa `kanban_complete` telah menutup run. `hermes_cli/kanban_db.py:1857–1888` melindungi run yang sudah ditutup, tetapi `hermes_cli/kanban_db_dispatch.py:1405–1453` tetap menambahkan event ketika UPDATE tidak memengaruhi baris dan `_end_run` mengembalikan `None`.
+
+| Aspek | Temuan |
+| --- | --- |
+| Lifecycle dan integritas state uji | Kedua kartu tetap `done`; masing-masing satu run `completed`, tanpa claim aktif, counter kegagalan tetap nol, dan tidak ada retry atau eksekusi ganda. QA selesai. SQLite `quick_check` melaporkan `ok`; riwayat event tetap kontradiktif. |
+| Wake dan telemetri | Bukan sekadar tampilan. `gateway/kanban_watchers_notifier.py:47–56` memasukkan `timed_out` sebagai pemicu wake. Log mengonfirmasi timeout Backend ikut dalam wake gabungan completion dan timeout Frontend memicu wake tersendiri. |
+| Risiko lifecycle, retry, dan duplikasi | Inferensi dari source, tidak terjadi pada smoke test: finalizer hanya menyerahkan ID task, bukan `run_id`/claim asal. Jika kartu sudah diklaim ulang ketika finalizer lama tiba, jalur itu bisa melepaskan claim dan menutup run aktif yang berbeda, sehingga membuka risiko retry atau efek ganda. Selain itu, jalur ini tidak meneruskan `failure_limit: 1` dispatcher; tanpa override per kartu (ketiga kartu tidak memilikinya), ia menggunakan default dua. |
+
+**Gate sebelum rollout penuh:** pastikan finalizer menjadi no-op jika run asal sudah selesai atau claim berbeda, batas retry dihormati, dan tidak ada wake timeout palsu setelah completion. Diagnosis hanya membaca log, SQLite dan source terpasang; tidak ada uji ulang, modifikasi source, perubahan konfigurasi, atau provisioning tambahan.
+
 ## Smoke test end-to-end Windows · 5 Desember 2026
 
 **Status: PASS untuk empat kriteria smoke test.** Satu instruksi dikirim ke Orchestrator Windows melalui API native yang terikat ke loopback. Orchestrator menjawab `QUEUED`, membuat tepat tiga kartu di `orchestration-pilot`, dan kemudian mengonsolidasikan hasil sebagai `WINDOWS_WORKFLOW_OK`. Bukti lengkap teramati dalam jendela pengamatan 110 detik. Operator hanya mengamati secara baca-saja, tanpa instruksi tambahan, retry, atau intervensi pada kartu. Pilot memakai `openai-codex` / `gpt-6.2-sol` dengan dua slot dan batas dua spawn per tick.
