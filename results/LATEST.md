@@ -1,5 +1,18 @@
 # Hasil uji Hermes sandbox
 
+## Validasi live patch finalizer Kanban Windows · 5 Desember 2026
+
+**Status: NOT VERIFIED untuk regresi live pasca-completion.** Patch dari `09efc23` cocok dengan checkout Hermes v0.23.4 terpisah (`8fc0374`); regresi offline lulus **7/7**, tanpa inferensi di tahap offline. Pilot lama sudah berhenti saat preflight dan lock dispatcher bebas sebelum pilot patched dimulai. Tidak ada dispatcher pilot ganda.
+
+| Pemeriksaan | Hasil aktual |
+| --- | --- |
+| Runtime dan identitas native | Terverifikasi. Jejak fungsi runtime cocok dengan hash checkout patched pada gateway Orchestrator, dispatcher, gateway Backend, dan finalizer worker. `run_id` dan claim lock yang diterima finalizer cocok dengan row run native. |
+| Completion tepat saat budget habis | **NOT VERIFIED.** Satu instruksi dan satu kartu. Pada iterasi pertama, worker memilih `kanban_show`, bukan `kanban_complete`. Budget `1/1` habis sebelum completion. Task menjadi `blocked`, run `gave_up`, dengan alasan budget timeout dan failure limit efektif `1`. |
+| Retry, duplikasi, event palsu | Satu claim, satu spawn, dan satu run tanpa retry. Tidak ada event `timed_out` terpisah; satu wake `gave_up` sah untuk kegagalan aktual. Tidak ada kesimpulan live tentang false timeout, false wake, atau automatic wake **setelah completion**, karena completion tidak terjadi. |
+| Rollback | Terverifikasi. Listener loopback khusus uji ditutup, konfigurasi pilot dipulihkan byte demi byte, dan gateway/dispatcher Orchestrator kembali memakai runtime sebelumnya. Gateway worker sementara yang masih idle dihentikan. Identitas proses Default dan checkout utama tetap sama; blueprint tidak diubah. |
+
+Tidak ada percobaan smoke kedua atau provisioning tambahan. Riwayat board dipertahankan. Hasil offline tidak menggantikan bukti live untuk kondisi `kanban_complete` dan budget habis pada iterasi yang sama.
+
 ## Patch sandbox: finalizer Kanban v0.23.4 · 5 Desember 2026
 
 **Status: PASS untuk regresi offline; belum dideploy.** Diagnosis di bawah dikonfirmasi. Saat jatah iterasi habis sesudah `kanban_complete`, guard lama hanya melindungi penutupan run, bukan penulisan event. Akibatnya event `timed_out` tanpa run tetap dapat mencapai notifier.
