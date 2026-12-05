@@ -1,5 +1,18 @@
 # Hasil uji Hermes sandbox
 
+## Integrasi deterministik finalizer Kanban Windows · 5 Desember 2026
+
+**Integration test: PASS (2/2). Pengiriman wake live: NOT RUN. Keputusan provisioning penuh: HOLD.** Checkout patched Hermes v0.23.4 (`8fc0374`, patch publik `09efc23`) diverifikasi masih cocok dengan patch terbitan. Test memakai SQLite dan board fixture terisolasi, tanpa inferensi dan tanpa menjalankan gateway live.
+
+Jalur yang dijalankan: dispatcher native membuat claim, binder worker native memasang identitas run/claim dari frame fixture, handler `kanban_complete` menutup run, lalu cabang budget exhaustion pada finalizer dipanggil dengan `IterationBudget` **1/1** pada identitas run dan claim yang sama. Jejak pemanggilan mengonfirmasi finalizer mencapai jalur pencatatan kegagalan, bukan melewatinya. Proses worker dan HTTP self-post hanya diganti di batas I/O; kolektor notifier, klasifikasi, payload wake, dan cursor SQLite tetap native.
+
+| Urutan yang diuji | Bukti aktual |
+| --- | --- |
+| Finalizer terlambat sebelum notifier mengambil completion | Task tetap `done`; status run `done` dengan outcome `completed`. Snapshot penuh `tasks`, `task_runs`, `task_events` tidak berubah. Nol `timed_out`; counter kegagalan nol; claim tetap tertutup dan jejak claim run asli utuh. Tick dispatcher berikutnya tidak melakukan retry atau spawn tambahan. Notifier membentuk satu wake `completed` ke sesi asal dan tidak mengirim wake duplikat ke stub transport. |
+| Finalizer terlambat setelah cursor completion maju | Hasil task, run, claim, counter, dan retry sama. Wake completion pertama sudah diterima stub; notifier tidak membentuk wake baru saat diperiksa ulang. |
+
+Kedua fixture lulus `PRAGMA quick_check`. Tidak ada HTTP live atau kelanjutan sesi live yang diuji. Validasi live patched terdahulu tetap `NOT VERIFIED` untuk completion pada iterasi terakhir; hasil fixture ini tidak menggantikan bukti delivery tersebut. **Gate GO:** validasi pengiriman wake completion nyata pada runtime patched dengan scope terbatas sebelum provisioning penuh. Instalasi utama, runtime Default/pilot, blueprint, dan source patch tidak diubah.
+
 ## Validasi live patch finalizer Kanban Windows · 5 Desember 2026
 
 **Status: NOT VERIFIED untuk regresi live pasca-completion.** Patch dari `09efc23` cocok dengan checkout Hermes v0.23.4 terpisah (`8fc0374`); regresi offline lulus **7/7**, tanpa inferensi di tahap offline. Pilot lama sudah berhenti saat preflight dan lock dispatcher bebas sebelum pilot patched dimulai. Tidak ada dispatcher pilot ganda.
